@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Administration - Génie Électrique Pro</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 15px;
+    font-family: Arial, sans-serif;
+    background: #eef2f7;
+    color: #222;
+}
+
+.container {
+    max-width: 700px;
+    margin: auto;
+}
+
+h1 {
+    text-align: center;
+    color: #123c69;
+}
+
+h2 {
+    color: #123c69;
+}
+
+.box {
+    background: white;
+    padding: 20px;
+    margin: 20px 0;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+
+input, textarea, button, select {
+    width: 100%;
+    padding: 12px;
+    margin: 8px 0;
+    border-radius: 6px;
+    font-size: 15px;
+}
+
+input, textarea, select {
+    border: 1px solid #ccc;
+}
+
+button {
+    border: none;
+    background: #123c69;
+    color: white;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+button:hover {
+    background: #0b2949;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.delete {
+    background: #c62828;
+}
+
+.edit {
+    background: #e58b00;
+}
+
+.document {
+    border: 1px solid #ddd;
+    padding: 12px;
+    margin: 12px 0;
+    border-radius: 8px;
+    background: #fafafa;
+}
+
+.document h3 {
+    color: #123c69;
+}
+
+.commande {
+    border: 1px solid #cbd5e1;
+    padding: 15px;
+    margin: 12px 0;
+    border-radius: 8px;
+    background: #f8fafc;
+}
+
+.commande h3 {
+    color: #123c69;
+}
+
+.statut {
+    font-weight: bold;
+    padding: 8px;
+    border-radius: 5px;
+    text-align: center;
+    background: #e2e8f0;
+}
+
+#message {
+    text-align: center;
+    font-weight: bold;
+    margin: 10px 0;
+}
+
+.hidden {
+    display: none;
+}
+
+.small {
+    font-size: 13px;
+    color: #666;
+}
+
+.total-commandes {
+    background: #123c69;
+    color: white;
+    padding: 15px;
+    border-radius: 8px;
+    text-align: center;
+    font-size: 18px;
+    font-weight: bold;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>⚡ Génie Électrique Pro</h1>
+
+<p style="text-align:center;">
+Espace d'administration
+</p>
+
+<!-- CONNEXION -->
+
+<div id="connexion" class="box">
+
+    <h2>Connexion administrateur</h2>
+
+    <input
+        type="email"
+        id="email"
+        placeholder="Adresse e-mail"
+    >
+
+    <input
+        type="password"
+        id="password"
+        placeholder="Mot de passe"
+    >
+
+    <button onclick="connecter()">
+        Se connecter
+    </button>
+
+</div>
+
+<!-- ESPACE ADMINISTRATEUR -->
+
+<div id="administration" class="hidden">
+
+    <!-- AJOUT DOCUMENT -->
+
+    <div class="box">
+
+        <h2>Ajouter un document PDF</h2>
+
+        <input
+            type="text"
+            id="titre"
+            placeholder="Titre du document"
+        >
+
+        <textarea
+            id="description"
+            placeholder="Description du document"
+            rows="4"
+        ></textarea>
+
+        <input
+            type="number"
+            id="prix"
+            placeholder="Prix en FCFA"
+            min="0"
+        >
+
+        <label>Choisir le fichier PDF :</label>
+
+        <input
+            type="file"
+            id="pdf"
+            accept="application/pdf,.pdf"
+        >
+
+        <button onclick="ajouterDocument()">
+            Ajouter le document
+        </button>
+
+        <p class="small">
+            Vérifie les informations avant d'ajouter le document.
+        </p>
+
+    </div>
+
+    <!-- LISTE DOCUMENTS -->
+
+    <div class="box">
+
+        <h2>Mes documents</h2>
+
+        <button onclick="chargerDocuments()">
+            Actualiser la liste
+        </button>
+
+        <div id="liste"></div>
+
+    </div>
+
+    <!-- GESTION COMMANDES -->
+
+    <div class="box">
+
+        <h2>📦 Gestion des commandes</h2>
+
+        <div class="total-commandes" id="totalCommandes">
+            Chargement des commandes...
+        </div>
+
+        <button onclick="chargerCommandes()">
+            Actualiser les commandes
+        </button>
+
+        <div id="listeCommandes">
+            Chargement...
+        </div>
+
+    </div>
+
+    <!-- DECONNEXION -->
+
+    <button class="delete" onclick="deconnecter()">
+        Se déconnecter
+    </button>
+
+</div>
+
+<p id="message"></p>
+
+</div>
+
+<script>
+
+// CONFIGURATION SUPABASE
+
+const SUPABASE_URL =
+"https://xyqfmcweznmacmfmfbcl.supabase.co";
+
+const SUPABASE_KEY =
+"sb_publishable_QbYfprGhdL0WZQmne1LfdA_iwTwJ__y";
+
+const ADMIN_ID =
+"fc2c3b1d-2f3a-4942-bdff-aaa799d75301";
+
+const BUCKET = "Documents";
+
+const client = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+
+// MESSAGE
+
+function afficherMessage(texte, erreur = false) {
+
+    const zone = document.getElementById("message");
+
+    zone.textContent = texte;
+
+    zone.style.color = erreur ? "red" : "green";
+
+}
+
+
+// VERIFICATION CONNEXION
+
+async function verifierConnexion() {
+
+    const { data, error } = await client.auth.getSession();
+
+    if (error) {
+
+        afficherMessage(error.message, true);
+
+        return;
+
+    }
+
+    if (data.session) {
+
+        await verifierAdministrateur(data.session.user);
+
+    }
+
+}
+
+
+// CONNEXION
+
+async function connecter() {
+
+    const email =
+    document.getElementById("email").value.trim();
+
+    const password =
+    document.getElementById("password").value;
+
+    if (!email || !password) {
+
+        afficherMessage(
+            "Remplis l'adresse e-mail et le mot de passe.",
+            true
+        );
+
+        return;
+
+    }
+
+    afficherMessage("Connexion en cours...");
+
+    const { data, error } =
+    await client.auth.signInWithPassword({
+
+        email: email,
+
+        password: password
+
+    });
+
+    if (error) {
+
+        afficherMessage(
+            "Erreur de connexion : " + error.message,
+            true
+        );
+
+        return;
+
+    }
+
+    await verifierAdministrateur(data.user);
+
+}
+
+
+// VERIFIER ADMINISTRATEUR
+
+async function verifierAdministrateur(user) {
+
+    if (!user || user.id !== ADMIN_ID) {
+
+        await client.auth.signOut();
+
+        document.getElementById("connexion")
+        .classList.remove("hidden");
+
+        document.getElementById("administration")
+        .classList.add("hidden");
+
+        afficherMessage(
+            "Accès refusé : compte non administrateur.",
+            true
+        );
+
+        return;
+
+    }
+
+    document.getElementById("connexion")
+    .classList.add("hidden");
+
+    document.getElementById("administration")
+    .classList.remove("hidden");
+
+    afficherMessage("Connexion réussie.");
+
+    await chargerDocuments();
+
+    await chargerCommandes();
+
+}
+
+
+// AJOUTER DOCUMENT
+
+async function ajouterDocument() {
+
+    const titre =
+    document.getElementById("titre").value.trim();
+
+    const description =
+    document.getElementById("description").value.trim();
+
+    const prix =
+    document.getElementById("prix").value;
+
+    const fichier =
+    document.getElementById("pdf").files[0];
+
+
+    if (!titre || prix === "" || !fichier) {
+
+        afficherMessage(
+            "Remplis le titre, le prix et choisis un PDF.",
+            true
+        );
+
+        return;
+
+    }
+
+
+    if (
+        fichier.type !== "application/pdf" &&
+        !fichier.name.toLowerCase().endsWith(".pdf")
+    ) {
+
+        afficherMessage(
+            "Choisis un fichier PDF valide.",
+            true
+        );
+
+        return;
+
+    }
+
+
+    if (Number(prix) < 0) {
+
+        afficherMessage(
+            "Le prix ne peut pas être négatif.",
+            true
+        );
+
+        return;
+
+    }
+
+
+    afficherMessage("Envoi du document en cours...");
+
+
+    const nomFichier =
+    Date.now() + "_" +
+    fichier.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+
+
+    const chemin = nomFichier;
+
+
+    const { error: uploadError } =
+    await client.storage
+    .from(BUCKET)
+    .upload(chemin, fichier, {
+
+        cacheControl: "3600",
+
+        upsert: false,
+
+        contentType: "application/pdf"
+
+    });
+
+
+    if (uploadError) {
+
+        afficherMessage(
+            "Erreur d'envoi PDF : " + uploadError.message,
+            true
+        );
+
+        return;
+
+    }
+
+
+    const { data: urlData } =
+    client.storage
+    .from(BUCKET)
+    .getPublicUrl(chemin);
+
+
+    const urlPDF = urlData.publicUrl;
+
+
+    const { error: insertError } =
+    await client
+    .from("documents")
+    .insert([{
+
+        titre: titre,
+
+        description: description,
+
+        prix: Number(prix),
+
+        fichier: urlPDF
+
+    }]);
+
+
+    if (insertError) {
+
+        await client.storage
+        .from(BUCKET)
+        .remove([chemin]);
+
+        afficherMessage(
+            "Erreur d'enregistrement : " +
+            insertError.message,
+            true
+        );
+
+        return;
+
+    }
+
+
+    document.getElementById("titre").value = "";
+
+    document.getElementById("description").value = "";
+
+    document.getElementById("prix").value = "";
+
+    document.getElementById("pdf").value = "";
+
+
+    afficherMessage("Document ajouté avec succès !");
+
+    await chargerDocuments();
+
+}
+
+
+// CHARGER DOCUMENTS
+
+async function chargerDocuments() {
+
+    const liste = document.getElementById("liste");
+
+    liste.innerHTML = "Chargement des documents...";
+
+
+    const { data, error } =
+    await client
+    .from("documents")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+
+    if (error) {
+
+        liste.innerHTML = "";
+
+        afficherMessage(
+            "Erreur de lecture : " + error.message,
+            true
+        );
+
+        return;
+
+    }
+
+
+    liste.innerHTML = "";
+
+
+    if (!data || data.length === 0) {
+
+        liste.innerHTML =
+        "<p>Aucun document pour le moment.</p>";
+
+        return;
+
+    }
+
+
+    data.forEach(function(doc) {
+
+        const bloc = document.createElement("div");
+
+        bloc.className = "document";
+
+
+        const titre = document.createElement("h3");
+
+        titre.textContent = doc.titre;
+
+
+        const description = document.createElement("p");
+
+        description.textContent = doc.description || "";
+
+
+        const prix = document.createElement("p");
+
+        prix.textContent =
+        "Prix : " + doc.prix + " FCFA";
+
+
+        const lien = document.createElement("a");
+
+        lien.href = doc.fichier;
+
+        lien.target = "_blank";
+
+        lien.rel = "noopener";
+
+        lien.textContent = "Ouvrir le PDF";
+
+
+        const boutonModifier = document.createElement("button");
+
+        boutonModifier.className = "edit";
+
+        boutonModifier.textContent = "Modifier";
+
+        boutonModifier.onclick = function() {
+
+            modifierDocument(doc);
+
+        };
+
+
+        const boutonSupprimer = document.createElement("button");
+
+        boutonSupprimer.className = "delete";
+
+        boutonSupprimer.textContent = "Supprimer";
+
+        boutonSupprimer.onclick = function() {
+
+            supprimerDocument(doc);
+
+        };
+
+
+        bloc.appendChild(titre);
+
+        bloc.appendChild(description);
+
+        bloc.appendChild(prix);
+
+        bloc.appendChild(lien);
+
+        bloc.appendChild(boutonModifier);
+
+        bloc.appendChild(boutonSupprimer);
+
+
+        liste.appendChild(bloc);
+
+    });
+
+}
+
+
+// MODIFIER DOCUMENT
+
+async function modifierDocument(doc) {
+
+    const nouveauTitre =
+    prompt("Nouveau titre :", doc.titre);
+
+
+    if (
+        nouveauTitre === null ||
+        nouveauTitre.trim() === ""
+    ) {
+
+        return;
+
+    }
+
+
+    const nouvelleDescription =
+    prompt(
+        "Nouvelle description :",
+        doc.description || ""
+    );
+
+
+    if (nouvelleDescription === null) {
+
+        return;
+
+    }
+
+
+    const nouveauPrix =
+    prompt("Nouveau prix en FCFA :", doc.prix);
+
+
+    if (
+        nouveauPrix === null ||
+        nouveauPrix.trim() === "" ||
+        Number(nouveauPrix) < 0 ||
+        !Number.isFinite(Number(nouveauPrix))
+    ) {
+
+        afficherMessage("Prix invalide.", true);
+
+        return;
+
+    }
+
+
+    const { error } =
+    await client
+    .from("documents")
+    .update({
+
+        titre: nouveauTitre.trim(),
+
+        description: nouvelleDescription,
+
+        prix: Number(nouveauPrix)
+
+    })
+    .eq("id", doc.id);
+
+
+    if (error) {
+
+        afficherMessage(
+            "Erreur de modification : " + error.message,
+            true
+        );
+
+        return;
+
+    }
+
+
+    afficherMessage("Document modifié avec succès.");
+
+    await chargerDocuments();
+
+}
+
+
+// SUPPRIMER DOCUMENT
+
+async function supprimerDocument(doc) {
+
+    const confirmation = confirm(
+        "Veux-tu vraiment supprimer ce document ?"
+    );
+
+
+    if (!confirmation) {
+
+        return;
+
+    }
+
+
+    const marqueur =
+    "/storage/v1/object/public/" + BUCKET + "/";
+
+
+    let chemin = null;
+
+
+    const position = doc.fichier.indexOf(marqueur);
+
+
+    if (position !== -1) {
+
+        chemin = decodeURIComponent(
+            doc.fichier.substring(
+                position + marqueur.length
+            )
+        );
+
+    }
+
+
+    const { error: deleteError } =
+    await client
+    .from("documents")
+    .delete()
+    .eq("id", doc.id);
+
+
+    if (deleteError) {
+
+        afficherMessage(
+            "Erreur de suppression : " +
+            deleteError.message,
+            true
+        );
+
+        return;
+
+    }
+
+
+    if (chemin) {
+
+        const { error: storageError } =
+        await client.storage
+        .from(BUCKET)
+        .remove([chemin]);
+
+
+        if (storageError) {
+
+            afficherMessage(
+                "Document supprimé de la liste, mais erreur Storage : " +
+                storageError.message,
+                true
+            );
+
+            await chargerDocuments();
+
+            return;
+
+        }
+
+    }
+
+
+    afficherMessage("Document supprimé avec succès.");
+
+    await chargerDocuments();
+
+}
+
+
+// ====================================
+// GESTION DES COMMANDES
+// ====================================
+
+
+// CHARGER LES COMMANDES
+
+async function chargerCommandes() {
+
+    const liste =
+    document.getElementById("listeCommandes");
+
+    const total =
+    document.getElementById("totalCommandes");
+
+
+    liste.innerHTML = "Chargement des commandes...";
+
+    total.textContent = "Chargement...";
+
+
+    const { data, error } =
+    await client
+    .from("commandes")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+
+    if (error) {
+
+        liste.innerHTML =
+        "<p>Impossible de charger les commandes.</p>";
+
+        total.textContent = "Erreur";
+
+        afficherMessage(
+            "Erreur commandes : " + error.message,
+            true
+        );
+
+        return;
+
+    }
+
+
+    total.textContent =
+    "Nombre total de commandes : " + (data || []).length;
+
+
+    liste.innerHTML = "";
+
+
+    if (!data || data.length === 0) {
+
+        liste.innerHTML =
+        "<p>Aucune commande pour le moment.</p>";
+
+        return;
+
+    }
+
+
+    data.forEach(function(commande) {
+
+        const bloc = document.createElement("div");
+
+        bloc.className = "commande";
+
+
+        const titre = document.createElement("h3");
+
+        titre.textContent =
+        commande.document_titre || "Document sans titre";
+
+
+        const prix = document.createElement("p");
+
+        prix.textContent =
+        "Prix : " +
+        Number(commande.prix).toLocaleString("fr-FR") +
+        " FCFA";
+
+
+        const date = document.createElement("p");
+
+        date.textContent =
+        "Date : " +
+        new Date(commande.created_at).toLocaleString("fr-FR");
+
+
+        const telephone = document.createElement("p");
+
+        telephone.textContent =
+        "Téléphone client : " +
+        (commande.telephone_client || "Non renseigné");
+
+
+        const statut = document.createElement("p");
+
+        statut.className = "statut";
+
+        statut.textContent =
+        "Statut actuel : " + commande.statut;
+
+
+        const label = document.createElement("label");
+
+        label.textContent = "Modifier le statut :";
+
+
+        const select = document.createElement("select");
+
+
+        const statuts = [
+            "En attente",
+            "Payée",
+            "Livrée",
+            "Annulée"
+        ];
+
+
+        statuts.forEach(function(valeur) {
+
+            const option = document.createElement("option");
+
+            option.value = valeur;
+
+            option.textContent = valeur;
+
+            if (commande.statut === valeur) {
+
+                option.selected = true;
+
+            }
+
+            select.appendChild(option);
+
+        });
+
+
+        const bouton = document.createElement("button");
+
+        bouton.textContent = "Enregistrer le statut";
+
+
+        bouton.onclick = async function() {
+
+            await modifierStatutCommande(
+                commande.id,
+                select.value,
+                bouton
+            );
+
+        };
+
+
+        bloc.appendChild(titre);
+
+        bloc.appendChild(prix);
+
+        bloc.appendChild(date);
+
+        bloc.appendChild(telephone);
+
+        bloc.appendChild(statut);
+
+        bloc.appendChild(label);
+
+        bloc.appendChild(select);
+
+        bloc.appendChild(bouton);
+
+
+        liste.appendChild(bloc);
+
+    });
+
+}
+
+
+// MODIFIER LE STATUT D'UNE COMMANDE
+
+async function modifierStatutCommande(id, nouveauStatut, bouton) {
+
+    bouton.disabled = true;
+
+    bouton.textContent = "Enregistrement...";
+
+
+    const { error } =
+    await client
+    .from("commandes")
+    .update({
+
+        statut: nouveauStatut
+
+    })
+    .eq("id", id);
+
+
+    if (error) {
+
+        afficherMessage(
+            "Erreur de modification : " + error.message,
+            true
+        );
+
+        bouton.disabled = false;
+
+        bouton.textContent = "Enregistrer le statut";
+
+        return;
+
+    }
+
+
+    afficherMessage(
+        "Statut de la commande modifié : " + nouveauStatut
+    );
+
+
+    await chargerCommandes();
+
+}
+
+
+// DECONNEXION
+
+async function deconnecter() {
+
+    await client.auth.signOut();
+
+
+    document.getElementById("connexion")
+    .classList.remove("hidden");
+
+
+    document.getElementById("administration")
+    .classList.add("hidden");
+
+
+    afficherMessage("Déconnexion réussie.");
+
+}
+
+
+// DEMARRAGE
+
+verifierConnexion();
+
+</script>
+
+</body>
+</html>

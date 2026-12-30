@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Génie Électrique Pro - Boutique de documents PDF en génie électrique.">
+
+<title>Génie Électrique Pro</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+
+*{
+box-sizing:border-box
+}
+
+body{
+margin:0;
+font-family:Arial,sans-serif;
+background:#f1f5f9;
+color:#1e293b
+}
+
+header{
+background:#0b1f3a;
+color:white;
+text-align:center;
+padding:25px 15px
+}
+
+header h1{
+margin:0;
+font-size:25px
+}
+
+nav{
+background:#12345a;
+padding:14px;
+text-align:center
+}
+
+nav a{
+color:white;
+text-decoration:none;
+margin:0 12px;
+font-weight:bold
+}
+
+.contact-direct{
+text-align:center;
+padding:18px;
+background:white
+}
+
+.contact-direct a{
+display:inline-block;
+background:#25D366;
+color:white;
+padding:14px 25px;
+border-radius:8px;
+text-decoration:none;
+font-weight:bold
+}
+
+.container{
+max-width:1100px;
+margin:auto;
+padding:20px
+}
+
+h2{
+color:#0b1f3a
+}
+
+.search{
+width:100%;
+padding:13px;
+border:1px solid #cbd5e1;
+border-radius:8px;
+margin-bottom:18px;
+font-size:16px
+}
+
+.categories{
+display:flex;
+flex-wrap:wrap;
+gap:10px;
+margin-bottom:25px
+}
+
+.categories button{
+background:#0b1f3a;
+color:white;
+border:none;
+padding:10px 14px;
+border-radius:20px;
+cursor:pointer
+}
+
+.categories button:hover{
+background:#2563eb
+}
+
+#listeDocuments{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+gap:18px
+}
+
+.card{
+background:white;
+border-radius:12px;
+padding:18px;
+box-shadow:0 3px 12px rgba(0,0,0,.08)
+}
+
+.card h3{
+color:#0b1f3a
+}
+
+.card p{
+line-height:1.5
+}
+
+.prix{
+font-weight:bold;
+color:#0b7a3b;
+font-size:18px
+}
+
+.card button{
+width:100%;
+padding:12px;
+border:none;
+border-radius:7px;
+margin-top:10px;
+cursor:pointer;
+font-size:15px;
+font-weight:bold
+}
+
+.btn-gratuit{
+background:#15803d;
+color:white
+}
+
+.btn-achat{
+background:#f59e0b;
+color:#111827
+}
+
+.btn-achat:disabled{
+opacity:.6;
+cursor:not-allowed
+}
+
+.message{
+text-align:center;
+padding:25px;
+color:#64748b
+}
+
+footer{
+background:#0b1f3a;
+color:white;
+text-align:center;
+padding:22px;
+margin-top:40px
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+<h1>⚡ GÉNIE ÉLECTRIQUE PRO</h1>
+
+<p>Votre bibliothèque de documents en génie électrique</p>
+
+</header>
+
+<nav>
+
+<a href="#accueil">Accueil</a>
+<a href="#boutique">Boutique</a>
+<a href="#contact">Contact</a>
+
+</nav>
+
+<div class="contact-direct">
+
+<a href="https://wa.me/24268574628" target="_blank">
+
+🟢 Contacter le vendeur sur WhatsApp
+
+</a>
+
+</div>
+
+<div class="container" id="accueil">
+
+<h2>Bienvenue sur notre boutique</h2>
+
+<p>
+Retrouvez des cours, exercices et documents PDF pour améliorer vos connaissances.
+</p>
+
+<h2 id="boutique">Nos documents PDF</h2>
+
+<input
+type="text"
+id="recherche"
+class="search"
+placeholder="Rechercher un document..."
+oninput="afficherDocuments()"
+>
+
+<div class="categories">
+
+<button onclick="filtrerCategorie('Toutes')">Toutes</button>
+
+<button onclick="filtrerCategorie('Machines électriques')">
+Machines électriques
+</button>
+
+<button onclick="filtrerCategorie('Électrotechnique')">
+Électrotechnique
+</button>
+
+<button onclick="filtrerCategorie('Électronique de puissance')">
+Électronique de puissance
+</button>
+
+<button onclick="filtrerCategorie('Énergie solaire')">
+Énergie solaire
+</button>
+
+<button onclick="filtrerCategorie('Installations électriques')">
+Installations électriques
+</button>
+
+</div>
+
+<div id="listeDocuments">
+
+<p class="message">Chargement des documents...</p>
+
+</div>
+
+</div>
+
+<div class="container" id="contact">
+
+<h2>Contact</h2>
+
+<p>
+Pour toute information ou commande, contactez-nous directement sur WhatsApp.
+</p>
+
+<p>
+<strong>WhatsApp : +242 06 857 46 28</strong>
+</p>
+
+<a
+href="https://wa.me/24268574628"
+target="_blank"
+style="display:inline-block;background:#25D366;color:white;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold;"
+>
+
+Discuter sur WhatsApp
+
+</a>
+
+</div>
+
+<footer>
+
+<p>© 2026 Génie Électrique Pro</p>
+
+<p>Tous droits réservés.</p>
+
+</footer>
+
+<script>
+
+// CONFIGURATION SUPABASE
+
+const SUPABASE_URL="https://xyqfmcweznmacmfmfbcl.supabase.co";
+
+const SUPABASE_KEY="sb_publishable_QbYfprGhdL0WZQmne1LfdA_iwTwJ__y";
+
+const supabaseClient=supabase.createClient(
+SUPABASE_URL,
+SUPABASE_KEY
+);
+
+// NUMERO WHATSAPP DU VENDEUR
+
+const numeroWhatsApp="24268574628";
+
+// VARIABLES
+
+let documents=[];
+
+let categorieActive="Toutes";
+
+// CHARGER LES DOCUMENTS
+
+async function chargerDocuments(){
+
+const zone=document.getElementById("listeDocuments");
+
+zone.innerHTML='<p class="message">Chargement des documents...</p>';
+
+const {data,error}=await supabaseClient
+.from("documents")
+.select("*")
+.order("created_at",{ascending:false});
+
+if(error){
+
+console.error(error);
+
+zone.innerHTML='<p class="message">Erreur de chargement. Vérifie les autorisations Supabase.</p>';
+
+return;
+
+}
+
+documents=data||[];
+
+afficherDocuments();
+
+}
+
+// DETERMINER LA CATEGORIE
+
+function obtenirCategorie(description){
+
+if(!description)return "Autres";
+
+const resultat=description.match(/Catégorie\s*:\s*([^.]+)/i);
+
+return resultat?resultat[1].trim():"Autres";
+
+}
+
+// FILTRER LES CATEGORIES
+
+function filtrerCategorie(categorie){
+
+categorieActive=categorie;
+
+afficherDocuments();
+
+}
+
+// AFFICHER LES DOCUMENTS
+
+function afficherDocuments(){
+
+const zone=document.getElementById("listeDocuments");
+
+const recherche=document.getElementById("recherche").value.toLowerCase().trim();
+
+const resultat=documents.filter(doc=>{
+
+const titre=(doc.titre||"").toLowerCase();
+
+const description=(doc.description||"").toLowerCase();
+
+const correspondRecherche=
+titre.includes(recherche)||
+description.includes(recherche);
+
+const categorie=obtenirCategorie(doc.description);
+
+const correspondCategorie=
+categorieActive==="Toutes"||
+categorie.toLowerCase()===categorieActive.toLowerCase();
+
+return correspondRecherche&&correspondCategorie;
+
+});
+
+if(resultat.length===0){
+
+zone.innerHTML='<p class="message">Aucun document trouvé.</p>';
+
+return;
+
+}
+
+zone.innerHTML="";
+
+resultat.forEach(doc=>{
+
+const carte=document.createElement("div");
+
+carte.className="card";
+
+const titre=document.createElement("h3");
+
+titre.textContent=doc.titre||"Document sans titre";
+
+const description=document.createElement("p");
+
+description.textContent=doc.description||"Aucune description.";
+
+const prix=Number(doc.prix)||0;
+
+const prixElement=document.createElement("p");
+
+prixElement.className="prix";
+
+prixElement.textContent=
+prix<=0
+?"Gratuit"
+:prix.toLocaleString("fr-FR")+" FCFA";
+
+carte.appendChild(titre);
+
+carte.appendChild(description);
+
+carte.appendChild(prixElement);
+
+const bouton=document.createElement("button");
+
+// DOCUMENT GRATUIT
+
+if(prix<=0){
+
+bouton.className="btn-gratuit";
+
+bouton.textContent="Télécharger le PDF";
+
+bouton.onclick=function(){
+
+if(!doc.fichier){
+
+alert("Lien PDF introuvable.");
+
+return;
+
+}
+
+window.open(doc.fichier,"_blank");
+
+};
+
+// DOCUMENT PAYANT
+
+}else{
+
+bouton.className="btn-achat";
+
+bouton.textContent="Acheter";
+
+bouton.onclick=async function(){
+
+await acheterDocument(doc,bouton);
+
+};
+
+}
+
+carte.appendChild(bouton);
+
+zone.appendChild(carte);
+
+});
+
+}
+
+// ENREGISTRER UNE COMMANDE
+
+async function acheterDocument(doc,bouton){
+
+const prix=Number(doc.prix)||0;
+
+if(prix<=0){
+
+alert("Ce document est gratuit.");
+
+return;
+
+}
+
+if(!confirm(
+"Confirmer la commande de : "+doc.titre+
+"\nPrix : "+prix+" FCFA ?"
+)){
+
+return;
+
+}
+
+// Eviter plusieurs clics
+
+bouton.disabled=true;
+
+bouton.textContent="Enregistrement...";
+
+// Ouvrir une fenêtre provisoire pour éviter le blocage
+// de WhatsApp par certains navigateurs mobiles.
+
+const fenetre=window.open("about:blank","_blank");
+
+try{
+
+// ENREGISTREMENT DANS SUPABASE
+
+const {error}=await supabaseClient
+.from("commandes")
+.insert({
+
+document_id:doc.id,
+
+document_titre:doc.titre,
+
+prix:prix,
+
+statut:"En attente"
+
+});
+
+if(error){
+
+console.error("Erreur commande :",error);
+
+if(fenetre){
+
+fenetre.close();
+
+}
+
+alert(
+"Impossible d'enregistrer la commande.\n"+
+"Erreur : "+error.message
+);
+
+return;
+
+}
+
+// MESSAGE WHATSAPP
+
+const message=
+"Bonjour, je souhaite acheter le document : "+
+doc.titre+
+"\nPrix : "+prix+" FCFA"+
+"\nMa commande vient d'être enregistrée sur Génie Électrique Pro.";
+
+// LIEN WHATSAPP
+
+const lien=
+"https://wa.me/"+
+numeroWhatsApp+
+"?text="+encodeURIComponent(message);
+
+// OUVRIR WHATSAPP
+
+if(fenetre){
+
+fenetre.location.href=lien;
+
+}else{
+
+window.location.href=lien;
+
+}
+
+alert("Votre commande a été enregistrée avec succès !");
+
+}catch(erreur){
+
+console.error(erreur);
+
+if(fenetre){
+
+fenetre.close();
+
+}
+
+alert("Une erreur est survenue. Réessayez.");
+
+}finally{
+
+bouton.disabled=false;
+
+bouton.textContent="Acheter";
+
+}
+
+}
+
+// DEMARRAGE
+
+chargerDocuments();
+
+</script>
+
+</body>
+
+</html>
